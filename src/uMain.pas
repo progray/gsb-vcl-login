@@ -4,27 +4,31 @@ interface
 
 uses
   Winapi.Windows, Winapi.Messages, System.SysUtils, System.Variants, System.Classes, Vcl.Graphics,
-  Vcl.Controls, Vcl.Forms, Vcl.Dialogs, FireDAC.Stan.Intf, FireDAC.Stan.Option,
-  FireDAC.Stan.Error, FireDAC.UI.Intf, FireDAC.Phys.Intf, FireDAC.Stan.Def,
-  FireDAC.Stan.Pool, FireDAC.Stan.Async, FireDAC.Phys, FireDAC.VCLUI.Wait,
-  FireDAC.Stan.Param, FireDAC.DatS, FireDAC.DApt.Intf, FireDAC.DApt, Vcl.Grids,
-  Data.DB, FireDAC.Comp.DataSet, FireDAC.Comp.Client, FireDAC.Phys.FB,
-  FireDAC.Phys.FBDef, Data.Bind.EngExt, Vcl.Bind.DBEngExt, Vcl.Bind.Grid,
-  System.Rtti, System.Bindings.Outputs, Vcl.Bind.Editors, Data.Bind.Components,
-  Data.Bind.Grid, Data.Bind.DBScope, Vcl.StdCtrls, Data.Bind.Controls,
-  Vcl.ExtCtrls, Vcl.Buttons, Vcl.Bind.Navigator, Vcl.DBGrids, Vcl.DBCtrls,
-  mApi;
+  Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.Grids,
+  Data.DB, FireDAC.Comp.DataSet, FireDAC.Comp.Client,
+  Vcl.StdCtrls, Vcl.ExtCtrls, Vcl.Buttons, Vcl.Bind.Navigator, Vcl.DBGrids, Vcl.DBCtrls,
+  Services.Intf, FireDAC.Stan.Intf, FireDAC.Stan.Option, FireDAC.Stan.Param,
+  FireDAC.Stan.Error, FireDAC.DatS, FireDAC.Phys.Intf, FireDAC.DApt.Intf,
+  FireDAC.Stan.Async, FireDAC.DApt;
 
 type
+  /// <summary>
+  /// Main application form for data display and management
+  /// </summary>
   TfrmMain = class(TForm)
     fdqry1: TFDQuery;
     dbgrd1: TDBGrid;
     dbnvgr1: TDBNavigator;
     ds1: TDataSource;
+    /// <summary>Handles form show event to load initial data</summary>
     procedure FormShow(Sender: TObject);
   private
-    { Private declarations }
+    FDataService: IDataService;
   public
+    /// <summary>Creates a main form with data service</summary>
+    /// <param name="AOwner">The owner component</param>
+    /// <param name="ADataService">The data service interface</param>
+    constructor Create(AOwner: TComponent; ADataService: IDataService); reintroduce;
   end;
 
 var
@@ -34,9 +38,22 @@ implementation
 
 {$R *.dfm}
 
+constructor TfrmMain.Create(AOwner: TComponent; ADataService: IDataService);
+begin
+  inherited Create(AOwner);
+  FDataService := ADataService;
+end;
+
 procedure TfrmMain.FormShow(Sender: TObject);
 begin
-  fdqry1.Open;
+  try
+    FDataService.OpenQuery(fdqry1, fdqry1.SQL.Text);
+  except
+    on E: Exception do
+    begin
+      ShowMessage('加载数据失败: ' + E.Message);
+    end;
+  end;
 end;
 
 end.

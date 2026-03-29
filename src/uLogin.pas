@@ -1,4 +1,4 @@
-﻿{-----------------------------------------------------------------------------
+{-----------------------------------------------------------------------------
   Procedure : uLogin
   Author    : Developer
   Date      : 05 Jan 2021
@@ -16,9 +16,12 @@ interface
 uses
   Winapi.Windows, Winapi.Messages, System.SysUtils, System.Variants, System.Classes, Vcl.Graphics,
   Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.StdCtrls, Vcl.ExtCtrls,
-  Vcl.Imaging.jpeg;
+  Vcl.Imaging.jpeg, Services.Intf;
 
 type
+  /// <summary>
+  /// Login form for user authentication
+  /// </summary>
   TfrmLogin = class(TForm)
     pnlLogo: TPanel;
     pnlLogin: TPanel;
@@ -26,13 +29,19 @@ type
     edtUsername: TEdit;
     btnLogin: TButton;
     btndtPassword: TButtonedEdit;
+    /// <summary>Handles login button click event</summary>
     procedure btnLoginClick(Sender: TObject);
+    /// <summary>Handles form close event</summary>
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
+    /// <summary>Handles key down event for keyboard shortcuts</summary>
     procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
   private
-    { Private declarations }
+    FAuthService: IAuthService;
   public
-    { Public declarations }
+    /// <summary>Creates a login form with authentication service</summary>
+    /// <param name="AOwner">The owner component</param>
+    /// <param name="AAuthService">The authentication service interface</param>
+    constructor Create(AOwner: TComponent; AAuthService: IAuthService); reintroduce;
   end;
 
 var
@@ -40,26 +49,36 @@ var
 
 implementation
 
-uses mAPI;
-
 {$R *.dfm}
+
+constructor TfrmLogin.Create(AOwner: TComponent; AAuthService: IAuthService);
+begin
+  inherited Create(AOwner);
+  FAuthService := AAuthService;
+end;
 
 procedure TfrmLogin.btnLoginClick(Sender: TObject);
 begin
-  if dmAPI.Login(
-    edtUsername.Text,
-    btndtPassword.Text
-  ) then
-  begin
-    Application.MainForm.Show;
-    Self.Tag := 1;
-    Close;
-  end
-  else
-  begin
-    ShowMessage('Wrong user name or password. Please Try Again!!');
+  try
+    if FAuthService.Login(
+      edtUsername.Text,
+      btndtPassword.Text
+    ) then
+    begin
+      Application.MainForm.Show;
+      Self.Tag := 1;
+      Close;
+    end
+    else
+    begin
+      ShowMessage('Wrong user name or password. Please Try Again!!');
+    end;
+  except
+    on E: Exception do
+    begin
+      ShowMessage('Login error: ' + E.Message);
+    end;
   end;
-
 end;
 
 procedure TfrmLogin.FormClose(Sender: TObject; var Action: TCloseAction);
