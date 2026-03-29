@@ -39,7 +39,6 @@ object frmMain: TfrmMain
     TabOrder = 1
   end
   object fdqry1: TFDQuery
-    Connection = dmAPI.conDatabase
     SQL.Strings = (
       'SELECT * FROM UJI')
     Left = 96
